@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f1117" />
+  <meta name="description" content="Customizable HIIT interval timer with supersets, startup countdown, and audio cues." />
+  <title>HIIT Trainer — balazs.czap.club</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-phase="idle">
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="https://balazs.czap.club/" title="Back to balazs.czap.club">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-name">balazs.czap.club</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary navigation">
+        <a class="nav-link" href="https://balazs.czap.club/">Blog</a>
+        <a class="nav-link active" href="./" aria-current="page">Apps / HIIT</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <!-- SETUP VIEW -->
+    <section id="setup-view" class="panel setup-panel" aria-label="Workout configuration">
+      <div class="setup-header">
+        <div>
+          <h1>HIIT Trainer</h1>
+          <p class="subtitle">Intervals, supersets, and audio cues built for focus.</p>
+        </div>
+        <div class="header-actions">
+          <button id="test-sound-btn" class="btn btn-ghost btn-sm" type="button" title="Test audio cues">
+            <span class="icon" aria-hidden="true">🔊</span>
+            <span>Test Sound</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Presets -->
+      <div class="presets-bar" aria-label="Quick presets">
+        <span class="presets-label">Presets:</span>
+        <div class="presets-list" id="presets-list">
+          <button type="button" class="chip active" data-preset="classic">6×6 Classic (30/15 + 1m)</button>
+          <button type="button" class="chip" data-preset="tabata">Tabata (20/10 × 8)</button>
+          <button type="button" class="chip" data-preset="endurance">4×5 Power (40/20 + 1m)</button>
+        </div>
+      </div>
+
+      <!-- Configuration Grid -->
+      <form id="config-form" class="config-grid" novalidate>
+        <div class="field-card" data-accent="work">
+          <label for="work-sec">Work</label>
+          <div class="stepper">
+            <button type="button" class="step-btn" data-target="work-sec" data-delta="-5" aria-label="Decrease work time">−</button>
+            <div class="input-unit">
+              <input id="work-sec" name="workSec" type="number" min="5" max="600" step="1" value="30" inputmode="numeric" />
+              <span>sec</span>
+            </div>
+            <button type="button" class="step-btn" data-target="work-sec" data-delta="5" aria-label="Increase work time">+</button>
+          </div>
+        </div>
+
+        <div class="field-card" data-accent="rest">
+          <label for="rest-sec">Exercise Rest</label>
+          <div class="stepper">
+            <button type="button" class="step-btn" data-target="rest-sec" data-delta="-5" aria-label="Decrease exercise rest">−</button>
+            <div class="input-unit">
+              <input id="rest-sec" name="restSec" type="number" min="0" max="300" step="1" value="15" inputmode="numeric" />
+              <span>sec</span>
+            </div>
+            <button type="button" class="step-btn" data-target="rest-sec" data-delta="5" aria-label="Increase exercise rest">+</button>
+          </div>
+        </div>
+
+        <div class="field-card" data-accent="neutral">
+          <label for="exercises-count">Exercises / Superset</label>
+          <div class="stepper">
+            <button type="button" class="step-btn" data-target="exercises-count" data-delta="-1" aria-label="Decrease exercises">−</button>
+            <div class="input-unit">
+              <input id="exercises-count" name="exercises" type="number" min="1" max="50" step="1" value="6" inputmode="numeric" />
+              <span>ex</span>
+            </div>
+            <button type="button" class="step-btn" data-target="exercises-count" data-delta="1" aria-label="Increase exercises">+</button>
+          </div>
+        </div>
+
+        <div class="field-card" data-accent="neutral">
+          <label for="supersets-count">Supersets</label>
+          <div class="stepper">
+            <button type="button" class="step-btn" data-target="supersets-count" data-delta="-1" aria-label="Decrease supersets">−</button>
+            <div class="input-unit">
+              <input id="supersets-count" name="supersets" type="number" min="1" max="30" step="1" value="6" inputmode="numeric" />
+              <span>sets</span>
+            </div>
+            <button type="button" class="step-btn" data-target="supersets-count" data-delta="1" aria-label="Increase supersets">+</button>
+          </div>
+        </div>
+
+        <div class="field-card" data-accent="superset-rest">
+          <label for="superset-rest-sec">Superset Rest</label>
+          <div class="stepper">
+            <button type="button" class="step-btn" data-target="superset-rest-sec" data-delta="-10" aria-label="Decrease superset rest">−</button>
+            <div class="input-unit">
+              <input id="superset-rest-sec" name="supersetRestSec" type="number" min="0" max="600" step="1" value="60" inputmode="numeric" />
+              <span>sec</span>
+            </div>
+            <button type="button" class="step-btn" data-target="superset-rest-sec" data-delta="10" aria-label="Increase superset rest">+</button>
+          </div>
+        </div>
+
+        <div class="field-card" data-accent="startup">
+          <label for="startup-sec">Startup Countdown</label>
+          <div class="stepper">
+            <button type="button" class="step-btn" data-target="startup-sec" data-delta="-1" aria-label="Decrease startup time">−</button>
+            <div class="input-unit">
+              <input id="startup-sec" name="startupSec" type="number" min="0" max="60" step="1" value="10" inputmode="numeric" />
+              <span>sec</span>
+            </div>
+            <button type="button" class="step-btn" data-target="startup-sec" data-delta="1" aria-label="Increase startup time">+</button>
+          </div>
+        </div>
+      </form>
+
+      <!-- Audio Settings -->
+      <div class="audio-row">
+        <label class="toggle-control">
+          <input type="checkbox" id="sound-enabled" checked />
+          <span>Sound cues (3-beat countdown &amp; transitions)</span>
+        </label>
+        <div class="volume-control">
+          <label for="volume-slider" class="sr-only">Volume</label>
+          <span aria-hidden="true">🔈</span>
+          <input id="volume-slider" type="range" min="0" max="100" value="80" />
+          <span aria-hidden="true">🔊</span>
+        </div>
+      </div>
+
+      <!-- Summary & Start -->
+      <div class="summary-bar">
+        <div class="summary-stats">
+          <div class="stat">
+            <span class="stat-label">Total Time</span>
+            <span class="stat-value" id="summary-total-time">30:40</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Work Time</span>
+            <span class="stat-value" id="summary-work-time">18:00</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Intervals</span>
+            <span class="stat-value" id="summary-intervals">36</span>
+          </div>
+        </div>
+        <button id="start-btn" class="btn btn-primary btn-lg" type="button">
+          Start Workout
+        </button>
+      </div>
+    </section>
+
+    <!-- WORKOUT VIEW -->
+    <section id="workout-view" class="panel workout-panel hidden" aria-label="Active workout timer">
+      <div class="workout-topbar">
+        <button id="back-to-setup-btn" class="btn btn-ghost btn-sm" type="button">
+          ← Edit
+        </button>
+        <div class="workout-meta">
+          <span id="elapsed-remaining" class="meta-pill">Remaining: 30:40</span>
+          <button id="mute-btn" class="btn btn-ghost btn-icon" type="button" aria-label="Toggle sound" title="Mute / Unmute (M)">
+            🔊
+          </button>
+        </div>
+      </div>
+
+      <!-- Overall Progress Bar -->
+      <div class="overall-progress" role="progressbar" aria-label="Overall workout progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div id="overall-progress-fill" class="overall-progress-fill"></div>
+      </div>
+
+      <!-- Phase Badge & Counters -->
+      <div class="phase-header">
+        <span id="phase-badge" class="phase-badge">GET READY</span>
+        <div class="counters">
+          <div class="counter-box">
+            <span class="counter-label">Superset</span>
+            <span class="counter-value"><span id="cur-superset">1</span><span class="counter-total"> / <span id="tot-superset">6</span></span></span>
+          </div>
+          <div class="counter-box">
+            <span class="counter-label">Exercise</span>
+            <span class="counter-value"><span id="cur-exercise">1</span><span class="counter-total"> / <span id="tot-exercise">6</span></span></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Circular Timer Display -->
+      <div class="timer-stage">
+        <svg class="timer-ring" viewBox="0 0 260 260" aria-hidden="true">
+          <circle class="ring-track" cx="130" cy="130" r="116" />
+          <circle id="ring-progress" class="ring-progress" cx="130" cy="130" r="116" />
+        </svg>
+        <div class="timer-center">
+          <div id="timer-display" class="timer-digits" aria-live="off">00:10</div>
+          <div id="timer-sublabel" class="timer-sublabel">Starting soon...</div>
+        </div>
+      </div>
+
+      <!-- Up Next -->
+      <div class="up-next-card">
+        <span class="up-next-label">Up Next</span>
+        <span id="up-next-text" class="up-next-value">Work — 30s (Exercise 1/6)</span>
+      </div>
+
+      <!-- Controls -->
+      <div class="workout-controls">
+        <button id="prev-btn" class="btn btn-secondary btn-icon-lg" type="button" aria-label="Previous interval" title="Previous (←)">
+          ⏮
+        </button>
+        <button id="play-pause-btn" class="btn btn-primary btn-play" type="button" title="Pause / Resume (Space)">
+          Pause
+        </button>
+        <button id="next-btn" class="btn btn-secondary btn-icon-lg" type="button" aria-label="Next interval" title="Next (→)">
+          ⏭
+        </button>
+      </div>
+
+      <div class="secondary-controls">
+        <button id="restart-btn" class="btn btn-ghost btn-sm" type="button" title="Restart workout">
+          ↺ Restart
+        </button>
+        <span class="kbd-hints" aria-hidden="true">
+          Space: Pause · ←/→: Skip · M: Mute
+        </span>
+      </div>
+    </section>
+
+    <!-- COMPLETE VIEW -->
+    <section id="complete-view" class="panel complete-panel hidden" aria-label="Workout complete">
+      <div class="complete-icon" aria-hidden="true">🎉</div>
+      <h2>Workout Complete!</h2>
+      <p id="complete-summary" class="subtitle">You crushed 6 supersets (36 work intervals) in 31:10.</p>
+      <div class="complete-actions">
+        <button id="repeat-btn" class="btn btn-primary btn-lg" type="button">Do It Again</button>
+        <button id="done-setup-btn" class="btn btn-secondary btn-lg" type="button">Back to Setup</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="audio.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
