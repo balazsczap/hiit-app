@@ -2,7 +2,6 @@
   'use strict';
 
   const STORAGE_KEY = 'hiit_trainer_config_v1';
-  const RING_CIRCUMFERENCE = 2 * Math.PI * 116; // r = 116 in SVG
 
   const PRESETS = {
     classic: {
@@ -59,6 +58,8 @@
     backToSetupBtn: document.getElementById('back-to-setup-btn'),
     elapsedRemaining: document.getElementById('elapsed-remaining'),
     muteBtn: document.getElementById('mute-btn'),
+    muteIconOn: document.getElementById('mute-icon-on'),
+    muteIconOff: document.getElementById('mute-icon-off'),
     overallProgressBar: document.querySelector('.overall-progress'),
     overallProgressFill: document.getElementById('overall-progress-fill'),
     phaseBadge: document.getElementById('phase-badge'),
@@ -66,7 +67,9 @@
     totSuperset: document.getElementById('tot-superset'),
     curExercise: document.getElementById('cur-exercise'),
     totExercise: document.getElementById('tot-exercise'),
-    ringProgress: document.getElementById('ring-progress'),
+    phaseProgressFill: document.getElementById('phase-progress-fill'),
+    exerciseSegments: document.getElementById('exercise-segments'),
+    supersetSegments: document.getElementById('superset-segments'),
     timerDisplay: document.getElementById('timer-display'),
     timerSublabel: document.getElementById('timer-sublabel'),
     upNextText: document.getElementById('up-next-text'),
@@ -99,7 +102,7 @@
 
   /**
    * Pure timeline builder: turns config into a flat list of timed phases.
-   * Note: Superset rest replaces the short exercise rest after the final exercise of a superset.
+   * Superset rest replaces the short exercise rest after the final exercise of a superset.
    */
   function buildTimeline(cfg) {
     const phases = [];
@@ -131,7 +134,7 @@
           phases.push({
             type: 'rest',
             badge: 'REST',
-            sublabel: `Catch your breath`,
+            sublabel: 'Recover before next exercise',
             duration: cfg.restSec,
             superset: s,
             exercise: e,
@@ -144,7 +147,7 @@
         phases.push({
           type: 'superset-rest',
           badge: 'SUPERSET REST',
-          sublabel: `Superset ${s} complete!`,
+          sublabel: `Superset ${s} complete`,
           duration: cfg.supersetRestSec,
           superset: s,
           exercise: cfg.exercises,
@@ -247,9 +250,9 @@
   }
 
   function updatePresetHighlight() {
-    const chips = el.presetsList.querySelectorAll('.chip');
-    chips.forEach((chip) => {
-      const key = chip.dataset.preset;
+    const buttons = el.presetsList.querySelectorAll('.seg-btn');
+    buttons.forEach((btn) => {
+      const key = btn.dataset.preset;
       const p = PRESETS[key];
       const matches =
         p &&
@@ -259,7 +262,7 @@
         p.supersets === config.supersets &&
         p.supersetRestSec === config.supersetRestSec &&
         p.startupSec === config.startupSec;
-      chip.classList.toggle('active', Boolean(matches));
+      btn.classList.toggle('active', Boolean(matches));
     });
   }
 
@@ -275,11 +278,58 @@
   }
 
   function updateMuteButton() {
-    el.muteBtn.textContent = config.soundEnabled && config.volume > 0 ? '🔊' : '🔇';
-    el.muteBtn.setAttribute(
-      'aria-label',
-      config.soundEnabled ? 'Mute sound' : 'Unmute sound'
-    );
+    const audible = config.soundEnabled && config.volume > 0;
+    el.muteIconOn.classList.toggle('hidden', !audible);
+    el.muteIconOff.classList.toggle('hidden', audible);
+    el.muteBtn.setAttribute('aria-label', audible ? 'Mute sound' : 'Unmute sound');
+  }
+
+  function renderSegmentMatrix(phase) {
+    // Exercise segments for current superset
+    const exCount = Math.min(config.exercises, 30);
+    if (el.exerciseSegments.children.length !== exCount) {
+      el.exerciseSegments.innerHTML = '';
+      for (let i = 0; i < exCount; i++) {
+        const div = document.createElement('div');
+        div.className = 'segment-block';
+        el.exerciseSegments.appendChild(div);
+      }
+    }
+
+    Array.from(el.exerciseSegments.children).forEach((node, idx) => {
+      const num = idx + 1;
+      node.classList.remove('done', 'active');
+      if (phase.type === 'startup') {
+        if (num === 1) node.classList.add('active');
+      } else if (phase.type === 'superset-rest') {
+        node.classList.add('done');
+      } else if (num < phase.exercise) {
+        node.classList.add('done');
+      } else if (num === phase.exercise) {
+        node.classList.add(phase.type === 'rest' ? 'done' : 'active');
+      }
+    });
+
+    // Superset segments
+    const setCount = Math.min(config.supersets, 30);
+    if (el.supersetSegments.children.length !== setCount) {
+      el.supersetSegments.innerHTML = '';
+      for (let i = 0; i < setCount; i++) {
+        const div = document.createElement('div');
+        div.className = 'segment-block';
+        el.supersetSegments.appendChild(div);
+      }
+    }
+
+    Array.from(el.supersetSegments.children).forEach((node, idx) => {
+      const num = idx + 1;
+      node.classList.remove('done', 'active');
+      if (num < phase.superset) {
+        node.classList.add('done');
+      } else if (num === phase.superset) {
+        node.classList.add(phase.type === 'superset-rest' ? 'done' : 'active');
+      }
+    });
   }
 
   // Wake Lock management (keeps mobile screens awake during workouts)
@@ -322,10 +372,10 @@
 
     if (viewName === 'setup') {
       el.body.dataset.phase = 'idle';
-      document.title = 'HIIT Trainer — balazs.czap.club';
+      document.title = 'HIIT Timer — balazs.czap.club';
     } else if (viewName === 'complete') {
       el.body.dataset.phase = 'done';
-      document.title = 'Workout Complete! — HIIT Trainer';
+      document.title = 'Session Complete — HIIT Timer';
     }
   }
 
@@ -361,19 +411,22 @@
     el.timerSublabel.textContent = phase.sublabel;
     el.curSuperset.textContent = String(phase.superset);
     el.curExercise.textContent = String(phase.exercise);
+    el.timerDisplay.classList.remove('pulse');
 
-    // Update "Up Next" preview
+    renderSegmentMatrix(phase);
+
+    // Update "Next" preview
     const next = timeline[phaseIndex + 1];
     if (!next) {
-      el.upNextText.textContent = 'Workout Complete 🎉';
+      el.upNextText.textContent = 'Session Complete';
     } else if (next.type === 'work') {
-      el.upNextText.textContent = `Work — ${formatShortDuration(next.duration)} (Ex ${next.exercise}/${config.exercises})`;
+      el.upNextText.textContent = `Work ${formatShortDuration(next.duration)} (Ex ${next.exercise}/${config.exercises})`;
     } else if (next.type === 'rest') {
-      el.upNextText.textContent = `Rest — ${formatShortDuration(next.duration)}`;
+      el.upNextText.textContent = `Rest ${formatShortDuration(next.duration)}`;
     } else if (next.type === 'superset-rest') {
-      el.upNextText.textContent = `Superset Rest — ${formatShortDuration(next.duration)}`;
+      el.upNextText.textContent = `Superset Rest ${formatShortDuration(next.duration)}`;
     } else {
-      el.upNextText.textContent = `${next.badge} — ${formatShortDuration(next.duration)}`;
+      el.upNextText.textContent = `${next.badge} ${formatShortDuration(next.duration)}`;
     }
 
     el.prevBtn.disabled = phaseIndex === 0;
@@ -422,7 +475,7 @@
     stopWorkout();
     sound.playComplete();
     const totalIntervals = config.exercises * config.supersets;
-    el.completeSummary.textContent = `You completed ${config.supersets} ${
+    el.completeSummary.textContent = `Completed ${config.supersets} ${
       config.supersets === 1 ? 'superset' : 'supersets'
     } (${totalIntervals} work intervals) in ${formatTime(totalDurationSec)}.`;
     showView('complete');
@@ -436,7 +489,6 @@
       rafId = requestAnimationFrame(loop);
     };
     rafId = requestAnimationFrame(loop);
-    // Fallback interval ensures audio cues still trigger reliably if tab throttles rAF
     fallbackIntervalId = setInterval(() => {
       if (isRunning) tick();
     }, 150);
@@ -463,7 +515,6 @@
         finishWorkout();
         return;
       }
-      // Preserve sub-frame precision across phase boundaries
       const overshoot = -remainingMs;
       enterPhase(nextIndex, true);
       remainingMs = Math.max(0, timeline[phaseIndex].duration * 1000 - overshoot);
@@ -477,9 +528,6 @@
     if (displaySec <= 3 && displaySec >= 1 && displaySec !== lastBeepSec) {
       lastBeepSec = displaySec;
       sound.playCountdownBeat(displaySec);
-      el.timerDisplay.classList.remove('pulse');
-      // Force reflow for pulse animation
-      void el.timerDisplay.offsetWidth;
       el.timerDisplay.classList.add('pulse');
     }
 
@@ -501,14 +549,12 @@
     const displaySec = Math.ceil(remainingMs / 1000);
     const formatted = formatTime(displaySec);
     el.timerDisplay.textContent = formatted;
-    document.title = `${formatted} · ${phase.badge} — HIIT Trainer`;
+    document.title = `${formatted} · ${phase.badge} — HIIT Timer`;
 
-    // Ring progress (smoothly empties as time runs down)
+    // Phase progress bar (smoothly empties)
     const phaseDurationMs = Math.max(1, phase.duration * 1000);
-    const progress = Math.max(0, Math.min(1, remainingMs / phaseDurationMs));
-    const offset = RING_CIRCUMFERENCE * (1 - progress);
-    el.ringProgress.style.strokeDasharray = String(RING_CIRCUMFERENCE);
-    el.ringProgress.style.strokeDashoffset = String(offset);
+    const progressPct = Math.max(0, Math.min(100, (remainingMs / phaseDurationMs) * 100));
+    el.phaseProgressFill.style.width = `${progressPct.toFixed(2)}%`;
 
     // Overall progress bar & remaining time
     const totalRemSec = getTotalRemainingSec();
@@ -518,11 +564,10 @@
         : 0;
     el.overallProgressFill.style.width = `${overallPct.toFixed(2)}%`;
     el.overallProgressBar.setAttribute('aria-valuenow', String(Math.round(overallPct)));
-    el.elapsedRemaining.textContent = `Remaining: ${formatTime(totalRemSec)}`;
+    el.elapsedRemaining.textContent = `REM ${formatTime(totalRemSec)}`;
   }
 
   // Event Listeners
-  // Stepper +/- buttons
   document.querySelectorAll('.step-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       const targetInput = document.getElementById(btn.dataset.target);
@@ -536,7 +581,6 @@
     });
   });
 
-  // Direct input edits
   [
     el.workSec,
     el.restSec,
@@ -550,7 +594,6 @@
       syncInputsFromConfig();
     });
     input.addEventListener('input', () => {
-      // Live summary update while typing without clamping mid-keystroke
       const tempCfg = {
         workSec: clampInt(el.workSec.value, 1, 600, config.workSec),
         restSec: clampInt(el.restSec.value, 0, 300, config.restSec),
@@ -569,18 +612,16 @@
     });
   });
 
-  // Presets
   el.presetsList.addEventListener('click', (e) => {
-    const chip = e.target.closest('.chip');
-    if (!chip) return;
-    const preset = PRESETS[chip.dataset.preset];
+    const btn = e.target.closest('.seg-btn');
+    if (!btn) return;
+    const preset = PRESETS[btn.dataset.preset];
     if (!preset) return;
     config = { ...config, ...preset };
     saveConfig();
     syncInputsFromConfig();
   });
 
-  // Audio settings
   el.soundEnabled.addEventListener('change', readConfigFromInputs);
   el.volumeSlider.addEventListener('input', readConfigFromInputs);
   el.testSoundBtn.addEventListener('click', () => {
@@ -588,7 +629,6 @@
     sound.playTestSequence();
   });
 
-  // Start / Workout Controls
   el.startBtn.addEventListener('click', startWorkout);
 
   el.playPauseBtn.addEventListener('click', () => {
@@ -633,11 +673,9 @@
     updateMuteButton();
   });
 
-  // Complete screen actions
   el.repeatBtn.addEventListener('click', startWorkout);
   el.doneSetupBtn.addEventListener('click', () => showView('setup'));
 
-  // Desktop keyboard shortcuts
   document.addEventListener('keydown', (e) => {
     if (!isWorkoutActive) return;
     if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
@@ -658,7 +696,6 @@
     }
   });
 
-  // Initialize
   syncInputsFromConfig();
   showView('setup');
 })();
